@@ -1,1 +1,1 @@
-# CodeAlpha_ECommerceStore.
+# CodeAlpha_ECommerceStore
