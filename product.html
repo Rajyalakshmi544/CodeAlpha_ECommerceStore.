@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – Product</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <p><a href="/">← Back to products</a></p>
+    <div id="status"></div>
+    <div id="detail"></div>
+  </main>
+  <footer>CodeAlpha Full Stack Internship – Task 1</footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const detail = document.getElementById('detail');
+    const id = Number(new URLSearchParams(location.search).get('id'));
+
+    (async () => {
+      try {
+        const { product: p } = await api('/products/' + id);
+        document.title = 'ShopAlpha – ' + p.name;
+        const inStock = p.stock > 0;
+        detail.innerHTML = `
+          <div class="detail">
+            <div class="thumb">${p.emoji}</div>
+            <div>
+              <span class="cat">${esc(p.category)}</span>
+              <h1>${esc(p.name)}</h1>
+              <div class="price">${rupees(p.price)}</div>
+              <p>${esc(p.description)}</p>
+              <p class="${p.stock > 5 ? 'stock-ok' : 'stock-low'}">
+                ${inStock ? (p.stock > 5 ? 'In stock' : `Only ${p.stock} left!`) : 'Out of stock'}
+              </p>
+              <div class="qty-row">
+                <label for="qty">Quantity</label>
+                <input id="qty" type="number" min="1" max="${p.stock}" value="1" ${inStock ? '' : 'disabled'} />
+              </div>
+              <button class="btn" id="add" ${inStock ? '' : 'disabled'}>Add to cart</button>
+              <a class="btn secondary" href="/cart.html">Go to cart</a>
+              <div id="added"></div>
+            </div>
+          </div>`;
+        document.getElementById('add').addEventListener('click', () => {
+          const qty = Math.max(1, Math.min(Number(document.getElementById('qty').value) || 1, p.stock));
+          Cart.add(p, qty);
+          showMsg(document.getElementById('added'), `Added ${qty} × ${p.name} to your cart.`, 'ok');
+        });
+      } catch (e) {
+        showMsg(statusEl, e.message);
+      }
+    })();
+  </script>
+</body>
+</html>

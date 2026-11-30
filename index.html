@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – Products</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <h1>All Products</h1>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search products…" />
+      <select id="category"><option value="">All categories</option></select>
+    </div>
+    <div id="status"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <footer>CodeAlpha Full Stack Internship – Task 1</footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const category = document.getElementById('category');
+    const statusEl = document.getElementById('status');
+    let products = [];
+
+    async function loadCategories() {
+      const { categories } = await api('/products/categories');
+      category.innerHTML += categories.map((c) => `<option>${esc(c)}</option>`).join('');
+    }
+
+    async function loadProducts() {
+      const params = new URLSearchParams();
+      if (search.value.trim()) params.set('q', search.value.trim());
+      if (category.value) params.set('category', category.value);
+      try {
+        ({ products } = await api('/products?' + params));
+        statusEl.innerHTML = products.length ? '' : '<p class="muted">No products match your search.</p>';
+        grid.innerHTML = products.map((p) => `
+          <div class="card">
+            <a href="/product.html?id=${p.id}" class="thumb">${p.emoji}</a>
+            <div class="card-body">
+              <span class="cat">${esc(p.category)}</span>
+              <h3><a href="/product.html?id=${p.id}">${esc(p.name)}</a></h3>
+              <span class="price">${rupees(p.price)}</span>
+              <div class="card-actions">
+                <a class="btn secondary" href="/product.html?id=${p.id}">Details</a>
+                <button class="btn" data-add="${p.id}" ${p.stock < 1 ? 'disabled' : ''}>
+                  ${p.stock < 1 ? 'Sold out' : 'Add to cart'}
+                </button>
+              </div>
+            </div>
+          </div>`).join('');
+      } catch (e) {
+        showMsg(statusEl, e.message);
+      }
+    }
+
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-add]');
+      if (!btn) return;
+      const product = products.find((p) => p.id === Number(btn.dataset.add));
+      Cart.add(product);
+      btn.textContent = 'Added ✓';
+      setTimeout(() => (btn.textContent = 'Add to cart'), 900);
+    });
+
+    let timer;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(loadProducts, 250); });
+    category.addEventListener('change', loadProducts);
+
+    loadCategories().then(loadProducts);
+  </script>
+</body>
+</html>

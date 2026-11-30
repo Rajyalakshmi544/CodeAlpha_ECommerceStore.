@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – Login</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <form class="panel form-card" id="form">
+      <h1>Welcome back</h1>
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="email" />
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password" />
+      <div id="msg"></div>
+      <button class="btn" type="submit">Log in</button>
+      <p class="muted center">New here? <a href="/register.html">Create an account</a></p>
+    </form>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const next = new URLSearchParams(location.search).get('next');
+    // Only allow same-site relative redirects
+    const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      try {
+        const { token, user } = await api('/auth/login', {
+          method: 'POST',
+          body: {
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+          },
+        });
+        Auth.save(token, user);
+        location.href = safeNext;
+      } catch (err) {
+        showMsg(msg, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

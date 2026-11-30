@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – My Orders</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <h1>My Orders</h1>
+    <div id="content"></div>
+  </main>
+  <footer>CodeAlpha Full Stack Internship – Task 1</footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const content = document.getElementById('content');
+
+    (async () => {
+      if (!Auth.token) {
+        location.href = '/login.html?next=/orders.html';
+        return;
+      }
+      try {
+        const { orders } = await api('/orders');
+        if (!orders.length) {
+          content.innerHTML = '<div class="panel center"><p>You have not placed any orders yet.</p><a class="btn" href="/">Start shopping</a></div>';
+          return;
+        }
+        content.innerHTML = orders.map((o) => `
+          <div class="panel order">
+            <div class="order-head">
+              <strong>Order #${o.id}</strong>
+              <span class="muted">${new Date(o.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span>
+              <span class="status">${esc(o.status)}</span>
+            </div>
+            <ul>
+              ${o.items.map((i) => `<li>${esc(i.name)} × ${i.quantity} — ${rupees(i.price * i.quantity)}</li>`).join('')}
+            </ul>
+            <p class="muted" style="margin-bottom:0">Ship to: ${esc(o.shipping_name)}, ${esc(o.shipping_address)}</p>
+            <p style="margin:6px 0 0"><strong>Total: ${rupees(o.total)}</strong></p>
+          </div>`).join('');
+      } catch (e) {
+        if (!Auth.token) location.href = '/login.html?next=/orders.html';
+        else showMsg(content, e.message);
+      }
+    })();
+  </script>
+</body>
+</html>

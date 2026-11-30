@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – Sign up</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <form class="panel form-card" id="form">
+      <h1>Create account</h1>
+      <label for="name">Full name</label>
+      <input id="name" required autocomplete="name" />
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="email" />
+      <label for="password">Password (min. 6 characters)</label>
+      <input id="password" type="password" minlength="6" required autocomplete="new-password" />
+      <div id="msg"></div>
+      <button class="btn" type="submit">Sign up</button>
+      <p class="muted center">Already registered? <a href="/login.html">Log in</a></p>
+    </form>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      try {
+        const { token, user } = await api('/auth/register', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+          },
+        });
+        Auth.save(token, user);
+        location.href = '/';
+      } catch (err) {
+        showMsg(msg, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

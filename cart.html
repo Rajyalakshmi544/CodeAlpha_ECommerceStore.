@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopAlpha – Cart</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="nav" id="nav"></header>
+  <main>
+    <h1>Your Cart</h1>
+    <div id="content"></div>
+  </main>
+  <footer>CodeAlpha Full Stack Internship – Task 1</footer>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const content = document.getElementById('content');
+
+    function render() {
+      const items = Cart.items;
+      if (!items.length) {
+        content.innerHTML = '<div class="panel center"><p>Your cart is empty.</p><a class="btn" href="/">Browse products</a></div>';
+        return;
+      }
+      const loggedIn = !!Auth.token;
+      const user = Auth.user || {};
+      content.innerHTML = `
+        <div class="cart-layout">
+          <div class="panel">
+            ${items.map((i) => `
+              <div class="cart-row">
+                <div class="cart-emoji">${esc(i.emoji)}</div>
+                <div>
+                  <a href="/product.html?id=${i.id}"><strong>${esc(i.name)}</strong></a><br />
+                  <span class="muted">${rupees(i.price)} each</span>
+                </div>
+                <div class="qty-ctl">
+                  <button data-dec="${i.id}" aria-label="Decrease">−</button>
+                  <span>${i.qty}</span>
+                  <button data-inc="${i.id}" aria-label="Increase">+</button>
+                </div>
+                <div>
+                  <strong>${rupees(i.price * i.qty)}</strong>
+                  <button class="btn danger small" data-del="${i.id}">Remove</button>
+                </div>
+              </div>`).join('')}
+          </div>
+
+          <div class="panel">
+            <h3 style="margin-top:0">Order summary</h3>
+            <div class="total-line"><span>Total</span><span>${rupees(Cart.total)}</span></div>
+            ${loggedIn ? `
+              <form id="checkout">
+                <label for="shipName">Full name</label>
+                <input id="shipName" required value="${esc(user.name || '')}" />
+                <label for="shipAddr" style="margin-top:12px;display:block">Shipping address</label>
+                <textarea id="shipAddr" rows="3" required placeholder="House no, street, city, PIN"></textarea>
+                <div id="checkoutMsg"></div>
+                <button class="btn" style="width:100%;margin-top:12px" type="submit">Place order</button>
+              </form>`
+              : `<p class="muted">Please log in to place your order.</p>
+                 <a class="btn" style="width:100%" href="/login.html?next=/cart.html">Log in to checkout</a>`}
+          </div>
+        </div>`;
+
+      const form = document.getElementById('checkout');
+      if (form) form.addEventListener('submit', placeOrder);
+    }
+
+    async function placeOrder(e) {
+      e.preventDefault();
+      const msg = document.getElementById('checkoutMsg');
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
+      try {
+        const result = await api('/orders', {
+          method: 'POST',
+          body: {
+            items: Cart.items.map((i) => ({ productId: i.id, quantity: i.qty })),
+            shippingName: document.getElementById('shipName').value,
+            shippingAddress: document.getElementById('shipAddr').value,
+          },
+        });
+        Cart.clear();
+        content.innerHTML = `
+          <div class="panel center">
+            <h2>🎉 Order placed!</h2>
+            <p>Your order <strong>#${result.orderId}</strong> for <strong>${rupees(result.total)}</strong> is being processed.</p>
+            <a class="btn" href="/orders.html">View my orders</a>
+            <a class="btn secondary" href="/">Keep shopping</a>
+          </div>`;
+      } catch (err) {
+        showMsg(msg, err.message);
+        btn.disabled = false;
+      }
+    }
+
+    content.addEventListener('click', (e) => {
+      const t = e.target;
+      const find = (id) => Cart.items.find((i) => i.id === Number(id));
+      if (t.dataset.inc) { Cart.setQty(Number(t.dataset.inc), find(t.dataset.inc).qty + 1); render(); }
+      if (t.dataset.dec) { Cart.setQty(Number(t.dataset.dec), find(t.dataset.dec).qty - 1); render(); }
+      if (t.dataset.del) { Cart.remove(Number(t.dataset.del)); render(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
